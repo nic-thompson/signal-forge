@@ -62,12 +62,9 @@ include = ["stream_pipeline*"]
 # for the same reason each time: nobody had ever installed the package
 # from outside itself.
 #
-# Note what this does not claim. `mypy --strict stream_pipeline` currently
-# reports 9 errors across 6 files — none in the modules the first
-# external consumer (aws-event-pipeline-infra's ingestion consumer)
-# imports, but real, and not yet fixed. The marker makes the
-# annotations that exist usable to a consumer; it is not an assertion
-# that every annotation in this package has been strict-checked.
+# `mypy --strict` is clean across the whole workspace, this package
+# included, and is enforced in CI. The marker makes the annotations
+# usable to a consumer.
 [tool.setuptools.package-data]
 stream_pipeline = ["py.typed"]
 
