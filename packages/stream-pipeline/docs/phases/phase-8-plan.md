@@ -1,6 +1,6 @@
 # Phase 8 — Connecting the streaming path
 
-> **Status.** Not started. `main` sits at `v1.0.0`, Phase 7 complete. This is the first phase after the original definition of done, which placed "deployed to AWS" and "validated against production traffic" out of scope. Phase 8 is where that scope reopens.
+> **Status.** In progress (updated 2026-12-07). Delivered in `aws-event-pipeline-infra`: the live consumer (#13), the archive reader (#15) and the generator's silent-device option. Not yet written: `docs/streaming-deployment.md`. The end-to-end demonstration under "What connected means" is not recorded here. Phase 7 was complete at `v1.0.0`. This is the first phase after the original definition of done, which placed "deployed to AWS" and "validated against production traffic" out of scope. Phase 8 is where that scope reopens.
 
 ## What Phase 8 delivers
 

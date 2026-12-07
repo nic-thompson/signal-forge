@@ -155,7 +155,7 @@ These phases are described in shape rather than hours. The estimates in the sect
 
 ### Phase 8 — Connecting the streaming path
 
-The callers. Nothing polls the ingestion queue. The archive reader was delivered on 2026-12-07 (Gap 5): `stream_pipeline.replay`'s own production event source still raises `NotImplementedError` by design, and the real reader lives in `aws-event-pipeline-infra`, injected through `build_event_source=`. See `docs/phases/phase-8-plan.md`.
+The callers. The live consumer (`aws-event-pipeline-infra`, `scripts/consume_telemetry.py`, run locally) now polls the ingestion queue. The archive reader was delivered on 2026-12-07 (Gap 5): `stream_pipeline.replay`'s own production event source still raises `NotImplementedError` by design, and the real reader lives in `aws-event-pipeline-infra`, injected through `build_event_source=`. See `docs/phases/phase-8-plan.md`.
 
 The design question is settled by the architecture rather than by preference: the pipeline holds watermark and open-window state across `process_batch` calls, so its caller must be a long-running process rather than a function invocation. A Lambda would lose open windows on recycle, and windows would silently never close.
 
