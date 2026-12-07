@@ -23,6 +23,7 @@ needed to prove the CLI wires its arguments correctly.
 
 from __future__ import annotations
 
+import inspect
 import json
 import tempfile
 import unittest
@@ -32,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from stream_pipeline.config.platform_settings import PlatformSettings
+from stream_pipeline.production import build_production_pipeline
 from stream_pipeline.replay import __main__ as cli
 from stream_pipeline.streaming.realtime_pipeline import RealtimePipeline
 
@@ -172,15 +174,15 @@ class DeferredEventSourceTest(unittest.TestCase):
 
 class ProductionPipelineBuilderTest(unittest.TestCase):
     """
-    _production_build_pipeline stopped being a stub: it now shares the
-    exact wiring aws-event-pipeline-infra's live ingestion consumer
-    uses, so run_replay's own documented invariant — "the same builder
-    constructs the live and replay pipelines" — is actually true rather
-    than aspirational. See the function's own docstring for why.
+    build_production_pipeline is the single builder both the live
+    ingestion consumer and the replay CLI call, so run_replay's own
+    documented invariant — "the same builder constructs the live and
+    replay pipelines" — holds structurally. See the function's own
+    docstring for why.
     """
 
     def test_builds_a_real_pipeline(self) -> None:
-        pipeline = cli._production_build_pipeline(PlatformSettings.from_env(env={}))
+        pipeline = build_production_pipeline(PlatformSettings.from_env(env={}))
         self.assertIsInstance(pipeline, RealtimePipeline)
 
     def test_registers_an_offline_event_detector(self) -> None:
@@ -191,8 +193,18 @@ class ProductionPipelineBuilderTest(unittest.TestCase):
         and once via a missing metadata.source. A test that only checks
         "does this raise" would not have caught either.
         """
-        pipeline = cli._production_build_pipeline(PlatformSettings.from_env(env={}))
+        pipeline = build_production_pipeline(PlatformSettings.from_env(env={}))
         self.assertTrue(pipeline._event_detectors)
+
+    def test_cli_defaults_to_the_production_builder(self) -> None:
+        """
+        The replay CLI must build its pipeline with the same function
+        the live consumer imports. If either default drifts to another
+        builder, replay stops being comparable with a live run.
+        """
+        for fn in (cli.run_from_config, cli.main):
+            default = inspect.signature(fn).parameters["build_pipeline"].default
+            self.assertIs(default, build_production_pipeline)
 
 if __name__ == "__main__":
     unittest.main()
