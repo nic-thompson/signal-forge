@@ -199,8 +199,12 @@ The `iot_core_telemetry_rule` module referred to here was written against an Eve
 ### Gap 4 — Dataset export Step Function is a stub
 The Terraform-defined export workflow writes a placeholder `{"status": "exported"}` object to S3. The real export logic (`S3DatasetWriter`, Parquet serialisation, partitioning) lives in `stream-pipeline` and is not wired to this workflow.
 
-### Gap 5 — Replay CLI's AWS plumbing is stubbed (open; Phase 8)
-`build_event_source` (the EventBridge archive reader) and the production pipeline builder raise `NotImplementedError` by design, documented as deliberately out-of-brief. The replay *driver* and its determinism guarantees are fully implemented and tested; only the connection to a real archive is missing.
+### Gap 5 — Replay CLI's AWS plumbing ✅ Closed
+Closed 2026-12-07 (`aws-event-pipeline-infra` PR #15). `build_event_source` in `stream_pipeline.replay.__main__` still raises `NotImplementedError`, by design: the archive reader is deployment plumbing and lives in `aws-event-pipeline-infra` as `scripts/replay_event_source.py`, injected through the CLI's `build_event_source=` seam. It starts the existing replay workflow for the window, waits for it to finish, then drains the dedicated replay queue. It keeps only messages carrying its own `replay-name`, deduplicates on `event_id`, orders by `(event_timestamp, event_id)` and returns a bounded list, which is what `run_replay` requires. The production pipeline builder is implemented (`_production_build_pipeline`) and shared with the live consumer; an earlier version of this entry said it was stubbed, which was wrong.
+
+Verified against `dev` on 2026-12-06: 15 events replayed through the workflow and processed, the replay queue empty afterwards, the live ingestion queue untouched.
+
+This closes the plumbing, not the determinism claim. Replay delivers events in canonical `(event_timestamp, event_id)` order, whereas the live consumer sees arrival order, and that these produce equivalent results has not yet been shown. Layer 4 is where it gets shown.
 
 The archive is now worth reading from. The replay workflow was executed for the first time on 2026-09-02 and had four independent defects, all since fixed: `StartReplay` was passed an `EventPattern` parameter the API does not have; that field was a required JSONPath, so omitting it failed too; the IAM policy granted `StartReplay` on two of the three resources EventBridge evaluates it against; and the audit table recorded intent rather than outcome, leaving a row from 27 April in `STARTED` for four months. Fifteen events have now been archived and replayed successfully.
 
@@ -256,7 +260,7 @@ This is the test that proves the property SignalForge is actually built around, 
 3. Assert the replayed output is **byte-identical** — same hashes, same partition layout, same record ordering.
 4. Repeat with deliberately out-of-order and late-arriving events, asserting the watermark trajectory and any `is_repair=True` corrections are identical across both runs.
 
-Note this test is currently blocked by Gap 5 (`build_event_source` raises `NotImplementedError`) — closing that gap is a prerequisite for proving the system's central claim end-to-end, which arguably makes it higher priority than its "out-of-brief" label suggests.
+This test was blocked by Gap 5 until 2026-12-07; the replay path now runs end-to-end against `dev`, so what remains is building the test itself. It must account for replay delivering events in canonical order rather than live arrival order (see Gap 5).
 
 ### Recommended order
 
@@ -265,6 +269,6 @@ Note this test is currently blocked by Gap 5 (`build_event_source` raises `NotIm
 3. **Layer 3, steps 1–2** — proves edge-to-EventBridge works with synthetic input.
 4. **Gap 2** — build the ingestion consumer; then Layer 3, steps 3–5 become assertable.
 5. **Gap 1** — build the capture component, tested against the PCAP fixture from step 1.
-6. **Gap 5 + Layer 4** — close the replay archive reader, then prove determinism end-to-end.
+6. **Layer 4** — Gap 5 (the replay archive reader) is closed; prove determinism end-to-end.
 
 Building the capture component earlier is tempting but is the wrong order: it adds another well-tested isolated unit without proving anything connects, which is the failure mode this system has already hit repeatedly.

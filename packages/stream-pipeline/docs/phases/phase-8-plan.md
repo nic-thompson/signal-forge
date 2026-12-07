@@ -17,7 +17,7 @@ The two halves have never met. Phase 8 introduces the component that joins them.
 The deliverables are:
 
 - **The live consumer** — receives from the ingestion queue, deserialises to contract types, calls `process_batch`, handles emissions and deletes on success.
-- **The archive reader** — the deferred body of `build_event_source`, so `stream_pipeline.replay` can read the archive that Phase 7 was built to replay from.
+- **The archive reader** — the deferred body of `build_event_source`, so `stream_pipeline.replay` can read the archive that Phase 7 was built to replay from. *Delivered 2026-12-07 as `scripts/replay_event_source.py` in `aws-event-pipeline-infra`, injected through `build_event_source=`; the stub in this package stays by design (see Gap 5 in `signalforge-architecture.md`).*
 - **A deployment decision, recorded** — where the consumer runs, and what that costs while idle.
 - **`docs/streaming-deployment.md`** — the as-built shape, matching how `docs/replay-workflows.md` documents the driver.
 
