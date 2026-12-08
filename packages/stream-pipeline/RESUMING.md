@@ -80,7 +80,7 @@ A few specific patterns that have proven valuable:
 
 - **Paste type definitions and real command output before asking the AI to write code or draw conclusions.** Memory-based code shipping, and trusting a summary over the actual pasted output, have both been sources of real bugs and real wasted time in this project. Read-then-write, and verify-then-conclude, both beat their assumed alternatives.
 - **Run the verification commands before any commit**, and **in the environment the change actually needs to run in** — this project has repeatedly found real discrepancies between one virtualenv's result and another's (a workspace mixed with another repo's venv, a repo's own isolated venv, a config file mypy only reads from one location). `which python3` and confirming the working directory are cheap; assuming an environment is the right one has not been.
-- **Ask the AI to explain trade-offs.** This is a learning project as well as a delivery project. The AI should be making design choices visibly, not silently.
+- **Ask the AI to explain trade-offs.** The AI should be making design choices visibly, not silently.
 - **Watch for confident claims stated without having actually checked.** This project has caught fabricated citations, an incorrectly-diagnosed mypy failure later found to be an environment mismatch, and "all tests pass" claimed before the real command had actually been run. If a claim of "verified" or "confirmed" isn't accompanied by the actual command output, ask to see it.
 - **The AI doesn't have memory across separate conversations.** It re-reads the project documentation at the start of each new conversation. The thoroughness of `docs/working-notes.md`, `docs/roadmap.md`, and the latest `docs/status/` file is what makes resumption work.
 
@@ -132,11 +132,14 @@ in the same `uv sync`.
 `aws-event-pipeline-infra` is not part of the workspace — it is a
 separate, private repository (real AWS account details, not suitable
 for a public monorepo) that consumes this workspace's packages by
-pinning a `signal-forge` git tag, the same way any external
-consumer would. It is referenced in `docs/replay-workflows.md` but is
-not a Python dependency of this package.
+pinning `@main` of `signal-forge`, the same way any external consumer
+would. It is referenced in `docs/replay-workflows.md` but is not a
+Python dependency of this package.
 
-When `signal-forge` needs a new tag to reflect a change here (for
-`aws-event-pipeline-infra` or any other external consumer to pick up),
-that is a deliberate, separate step — not something that happens
-automatically on every commit to this package.
+Because the pin is `@main`, a change merged here reaches that repository
+only when its environment next reinstalls the package; its CI does so on
+every run, and a local virtualenv needs `pip install --upgrade
+--force-reinstall --no-deps` for the package that changed (see its
+`pyproject.toml` for the pins).
+No tag is needed. pip treats a ref as part of a dependency's identity, so
+every pin of the same package must use the identical string.
